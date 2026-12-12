@@ -164,6 +164,12 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
   andThen<R extends ResultAsync<unknown, unknown>>(
     f: (t: T) => R,
   ): ResultAsync<InferAsyncOkTypes<R>, InferAsyncErrTypes<R> | E>
+  andThen<R extends Result<unknown, unknown> | ResultAsync<unknown, unknown>>(
+    f: (t: T) => R,
+  ): ResultAsync<
+    InferOkTypes<R> | InferAsyncOkTypes<R>,
+    E | InferErrTypes<R> | InferAsyncErrTypes<R>
+  >
   andThen<U, F>(f: (t: T) => Result<U, F> | ResultAsync<U, F>): ResultAsync<U, E | F>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-module-boundary-types
   andThen(f: any): any {
