@@ -442,6 +442,16 @@ type CreateTuple<L, V = string> =
   });
 
   (function describe(_ = 'asyncAndThen') {
+    (function it(_ = 'Infers success and error unions from the async callback') {
+      const chain = (initial: Result<number, 'initial'>) =>
+        initial.asyncAndThen((value) =>
+          value > 0 ? okAsync<string, 'positive'>(String(value)) : okAsync<boolean, 'other'>(false),
+        )
+
+      type Expectation = ResultAsync<string | boolean, 'initial' | 'positive' | 'other'>
+      Test.checks([Test.check<ReturnType<typeof chain>, Expectation, Test.Pass>()])
+    });
+
     (function it(_ = 'Combines two equal error types (native scalar types)') {
       type Expectation = ResultAsync<unknown, string>
 
