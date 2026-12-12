@@ -6,6 +6,7 @@ import {
   ExtractErrTypes,
   ExtractOkTypes,
   InferAsyncErrTypes,
+  InferAsyncOkTypes,
   InferErrTypes,
   InferOkTypes,
 } from './_internals/utils'
@@ -241,6 +242,9 @@ interface IResult<T, E> {
    * @param f The function that returns a `ResultAsync` to apply to the current
    * value
    */
+  asyncAndThen<R extends ResultAsync<unknown, unknown>>(
+    f: (t: T) => R,
+  ): ResultAsync<InferAsyncOkTypes<R>, InferAsyncErrTypes<R> | E>
   asyncAndThen<U, F>(f: (t: T) => ResultAsync<U, F>): ResultAsync<U, E | F>
 
   /**
@@ -367,7 +371,11 @@ export class Ok<T, E> implements IResult<T, E> {
     return ok(this.value)
   }
 
-  asyncAndThen<U, F>(f: (t: T) => ResultAsync<U, F>): ResultAsync<U, E | F> {
+  asyncAndThen<R extends ResultAsync<unknown, unknown>>(
+    f: (t: T) => R,
+  ): ResultAsync<InferAsyncOkTypes<R>, InferAsyncErrTypes<R> | E>
+  asyncAndThen<U, F>(f: (t: T) => ResultAsync<U, F>): ResultAsync<U, E | F>
+  asyncAndThen(f: (t: T) => ResultAsync<unknown, unknown>): ResultAsync<unknown, unknown> {
     return f(this.value)
   }
 
@@ -471,9 +479,13 @@ export class Err<T, E> implements IResult<T, E> {
     return f(this.error)
   }
 
+  asyncAndThen<R extends ResultAsync<unknown, unknown>>(
+    f: (t: T) => R,
+  ): ResultAsync<InferAsyncOkTypes<R>, InferAsyncErrTypes<R> | E>
+  asyncAndThen<U, F>(f: (t: T) => ResultAsync<U, F>): ResultAsync<U, E | F>
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  asyncAndThen<U, F>(_f: (t: T) => ResultAsync<U, F>): ResultAsync<U, E | F> {
-    return errAsync<U, E>(this.error)
+  asyncAndThen(_f: (t: T) => ResultAsync<unknown, unknown>): ResultAsync<unknown, unknown> {
+    return errAsync<unknown, E>(this.error)
   }
 
   asyncAndThrough<F>(_f: (t: T) => ResultAsync<unknown, F>): ResultAsync<T, E | F> {
