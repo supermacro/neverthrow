@@ -1345,6 +1345,15 @@ type CreateTuple<L, V = string> =
 
 (function describe(_ = 'ResultAsync') {
   (function describe(_ = 'andThen') {
+    (function it(_ = 'Infers a union from mixed sync and async branches') {
+      const result = okAsync<number, 'initial'>(1).andThen((value) =>
+        value > 0 ? ok<string, 'sync'>(String(value)) : okAsync<boolean, 'async'>(false),
+      )
+
+      type Expectation = ResultAsync<string | boolean, 'initial' | 'sync' | 'async'>
+      Test.checks([Test.check<typeof result, Expectation, Test.Pass>()])
+    });
+
     (function it(_ = 'Combines two equal error types (native scalar types)') {
       type Expectation = ResultAsync<unknown, string>
 
