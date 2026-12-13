@@ -361,6 +361,43 @@ describe("it yields and works without safeUnwrap", () => {
 })
 
 describe("Runs finally blocks when short-circuiting on an Err", () => {
+	test("An explicit return in finally preserves the first Err", () => {
+		const failure = err("write failed");
+		let cleaned = false;
+
+		const result = safeTry(function* () {
+			try {
+				yield* failure;
+				return ok();
+			} finally {
+				cleaned = true;
+				return ok();
+			}
+		});
+
+		expect(cleaned).toBe(true);
+		expect(result).toBe(failure);
+	});
+
+	test("An async cleanup return cannot replace the first Err", async () => {
+		const failure = new Error("write failed");
+		let cleaned = false;
+
+		const result = await safeTry(async function* () {
+			try {
+				yield* errAsync(failure);
+				return ok();
+			} finally {
+				await Promise.resolve();
+				cleaned = true;
+				return ok();
+			}
+		});
+
+		expect(cleaned).toBe(true);
+		expect(result._unsafeUnwrapErr()).toBe(failure);
+	});
+
 	test("With synchronous yield* err()", () => {
 		const events: string[] = [];
 		const originalErr = err<number, string>("boom");
@@ -480,7 +517,7 @@ describe("Runs finally blocks when short-circuiting on an Err", () => {
 		});
 
 		expect(syncOrder).toEqual(["inner-before-yield", "outer"]);
-		expect(syncResult._unsafeUnwrapErr()).toBe("cleanup-err");
+		expect(syncResult._unsafeUnwrapErr()).toBe("work-err");
 
 		const asyncOrder: string[] = [];
 		const asyncResult = await safeTry<number, string>(async function* () {
@@ -499,7 +536,7 @@ describe("Runs finally blocks when short-circuiting on an Err", () => {
 		});
 
 		expect(asyncOrder).toEqual(["inner-before-yield", "outer"]);
-		expect(asyncResult._unsafeUnwrapErr()).toBe("cleanup-err");
+		expect(asyncResult._unsafeUnwrapErr()).toBe("work-err");
 	});
 
 	test("Runs finally exactly once on normal return without short-circuit", async () => {

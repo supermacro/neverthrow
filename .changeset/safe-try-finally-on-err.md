@@ -2,4 +2,4 @@
 'neverthrow': patch
 ---
 
-Close the `safeTry` generator on `Err` short-circuit so `finally` blocks run
+Run `finally` blocks when `safeTry` short-circuits and preserve the first yielded `Err` through cleanup.
