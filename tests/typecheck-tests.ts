@@ -1638,6 +1638,19 @@ type CreateTuple<L, V = string> =
         })
     });
 
+    (function it(_ = 'infers types from mixed Result and ResultAsync recovery branches') {
+      type SourceError = 'cached' | 'refresh'
+      const initial = errAsync<number, SourceError>('cached')
+      const recovered = initial.orElse((reason) =>
+        reason === 'cached'
+          ? ok<string, 'cache-error'>('from cache')
+          : okAsync<boolean, 'network-error'>(true),
+      )
+
+      type Expected = ResultAsync<number | string | boolean, 'cache-error' | 'network-error'>
+      Test.checks([Test.check<typeof recovered, Expected, Test.Pass>()])
+    });
+
     (function it(_ = 'allows specifying ok and err return types when mixing Result and ResultAsync in returns ') {
       type Expectation = ResultAsync<number, number | string>
 

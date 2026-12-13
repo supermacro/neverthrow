@@ -1145,6 +1145,18 @@ describe('ResultAsync', () => {
       expect(result).toEqual(err(true))
       expect(errorCallback).toHaveBeenCalledTimes(1)
     })
+
+    it('recovers through either a synchronous or asynchronous branch', async () => {
+      const recover = (reason: 'cached' | 'refresh') =>
+        reason === 'cached' ? ok('from cache') : okAsync(true)
+
+      expect(await errAsync<number, 'cached' | 'refresh'>('cached').orElse(recover)).toEqual(
+        ok('from cache'),
+      )
+      expect(await errAsync<number, 'cached' | 'refresh'>('refresh').orElse(recover)).toEqual(
+        ok(true),
+      )
+    })
   })
 
   describe('match', () => {

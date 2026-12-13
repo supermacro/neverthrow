@@ -185,6 +185,12 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
   orElse<R extends ResultAsync<unknown, unknown>>(
     f: (e: E) => R,
   ): ResultAsync<InferAsyncOkTypes<R> | T, InferAsyncErrTypes<R>>
+  orElse<R extends Result<unknown, unknown> | ResultAsync<unknown, unknown>>(
+    f: (e: E) => R,
+  ): ResultAsync<
+    T | InferOkTypes<R> | InferAsyncOkTypes<R>,
+    InferErrTypes<R> | InferAsyncErrTypes<R>
+  >
   orElse<U, A>(f: (e: E) => Result<U, A> | ResultAsync<U, A>): ResultAsync<U | T, A>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-module-boundary-types
   orElse(f: any): any {
