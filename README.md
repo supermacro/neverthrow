@@ -1579,6 +1579,11 @@ function myFunc(): Result<number, string> {
 Basically, we need to define a constant for each result to check whether it's a `Ok` and read its `.value` or `.error`.
 
 With safeTry, we can state 'Return here if its an `Err`, otherwise unwrap it here and keep going.' in just one expression.
+
+When a generator yields an `Err`, `safeTry` closes it and runs its `finally` blocks.
+The first yielded `Err` remains the result even if cleanup returns `ok()` or yields
+another `Err`. Async cleanup finishes before the result settles. Exceptions thrown
+during cleanup still propagate.
 ```typescript
 declare function mayFail1(): Result<number, string>;
 declare function mayFail2(): Result<number, string>;
