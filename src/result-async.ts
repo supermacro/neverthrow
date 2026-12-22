@@ -19,10 +19,23 @@ import {
   InferOkTypes,
 } from './_internals/utils'
 
-const isPromiseLike = <T>(value: T | PromiseLike<T>): value is PromiseLike<T> =>
-  value !== null &&
-  (typeof value === 'object' || typeof value === 'function') &&
-  typeof (value as PromiseLike<T>).then === 'function'
+// Same semantics as `f(await value)`, but stays synchronous when `value` is not a thenable.
+// `then` is read only once, and what it returns is ignored: custom thenables may return anything.
+const mapAwaited = <T, R>(value: T | PromiseLike<T>, f: (value: T) => R): R | Promise<R> => {
+  if (value instanceof Promise) {
+    return Promise.resolve(value).then(f)
+  }
+
+  if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
+    const then = (value as PromiseLike<T>).then
+
+    if (typeof then === 'function') {
+      return new Promise<T>((resolve, reject) => then.call(value, resolve, reject)).then(f)
+    }
+  }
+
+  return f(value as T)
+}
 
 export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
   private _promise: Promise<Result<T, E>>
@@ -98,10 +111,7 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
           return (res as unknown) as Err<A, E>
         }
 
-        const newValue = f(res.value)
-        return isPromiseLike(newValue)
-          ? newValue.then((value) => new Ok<A, E>(value))
-          : new Ok<A, E>(newValue)
+        return mapAwaited(f(res.value), (value) => new Ok<A, E>(value))
       }),
     )
   }
@@ -161,10 +171,7 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
           return (res as unknown) as Ok<T, U>
         }
 
-        const newError = f(res.error)
-        return isPromiseLike(newError)
-          ? newError.then((error) => new Err<T, U>(error))
-          : new Err<T, U>(newError)
+        return mapAwaited(f(res.error), (error) => new Err<T, U>(error))
       }),
     )
   }

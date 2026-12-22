@@ -827,6 +827,42 @@ describe('ResultAsync', () => {
     })
   })
 
+  describe('custom thenables returned by callbacks', () => {
+    // `then` returns nothing, unlike the one of a native promise
+    const thenable = <T>(value: T) =>
+      ({
+        then(resolve: (value: T) => void) {
+          resolve(value)
+        },
+      } as Promise<T>)
+
+    it('Awaits them in `map`', async () => {
+      expect(await okAsync(1).map(() => thenable(42))).toEqual(ok(42))
+    })
+
+    it('Awaits them in `mapErr`', async () => {
+      expect(await errAsync(1).mapErr(() => thenable(42))).toEqual(err(42))
+    })
+
+    it('Reads `then` only once', async () => {
+      const getThen = vitest.fn(() => thenable(42).then)
+      const value = Object.defineProperty({}, 'then', { get: getThen }) as Promise<number>
+
+      expect(await okAsync(1).map(() => value)).toEqual(ok(42))
+      expect(getThen).toHaveBeenCalledTimes(1)
+    })
+
+    it('Rejects when they reject', async () => {
+      const value = ({
+        then(_: unknown, reject: (error: string) => void) {
+          reject('nope')
+        },
+      } as unknown) as Promise<number>
+
+      await expect(okAsync(1).map(() => value)).rejects.toBe('nope')
+    })
+  })
+
   describe('map', () => {
     it('Maps a value using a synchronous function', async () => {
       const asyncVal = okAsync(12)
