@@ -19,6 +19,24 @@ import {
   InferOkTypes,
 } from './_internals/utils'
 
+// Same semantics as `f(await value)`, but stays synchronous when `value` is not a thenable.
+// `then` is read only once, and what it returns is ignored: custom thenables may return anything.
+const mapAwaited = <T, R>(value: T | PromiseLike<T>, f: (value: T) => R): R | Promise<R> => {
+  if (value instanceof Promise) {
+    return Promise.resolve(value).then(f)
+  }
+
+  if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
+    const then = (value as PromiseLike<T>).then
+
+    if (typeof then === 'function') {
+      return new Promise<T>((resolve, reject) => then.call(value, resolve, reject)).then(f)
+    }
+  }
+
+  return f(value as T)
+}
+
 export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
   private _promise: Promise<Result<T, E>>
 
@@ -88,12 +106,12 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
 
   map<A>(f: (t: T) => A | Promise<A>): ResultAsync<A, E> {
     return new ResultAsync(
-      this._promise.then(async (res: Result<T, E>) => {
+      this._promise.then((res: Result<T, E>) => {
         if (res.isErr()) {
-          return new Err<A, E>(res.error)
+          return (res as unknown) as Err<A, E>
         }
 
-        return new Ok<A, E>(await f(res.value))
+        return mapAwaited(f(res.value), (value) => new Ok<A, E>(value))
       }),
     )
   }
@@ -148,12 +166,12 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
 
   mapErr<U>(f: (e: E) => U | Promise<U>): ResultAsync<T, U> {
     return new ResultAsync(
-      this._promise.then(async (res: Result<T, E>) => {
+      this._promise.then((res: Result<T, E>) => {
         if (res.isOk()) {
-          return new Ok<T, U>(res.value)
+          return (res as unknown) as Ok<T, U>
         }
 
-        return new Err<T, U>(await f(res.error))
+        return mapAwaited(f(res.error), (error) => new Err<T, U>(error))
       }),
     )
   }
@@ -170,7 +188,7 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
     return new ResultAsync(
       this._promise.then((res) => {
         if (res.isErr()) {
-          return new Err<never, E>(res.error)
+          return res
         }
 
         const newValue = f(res.value)
@@ -189,12 +207,13 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-module-boundary-types
   orElse(f: any): any {
     return new ResultAsync(
-      this._promise.then(async (res: Result<T, E>) => {
+      this._promise.then((res: Result<T, E>) => {
         if (res.isErr()) {
-          return f(res.error)
+          const newValue = f(res.error)
+          return newValue instanceof ResultAsync ? newValue._promise : newValue
         }
 
-        return new Ok<T, unknown>(res.value)
+        return res
       }),
     )
   }
