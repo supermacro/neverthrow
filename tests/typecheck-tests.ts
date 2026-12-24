@@ -620,6 +620,32 @@ type CreateTuple<L, V = string> =
         })
     });
 
+    (function it(_ = 'is available on Result (not just Ok) and preserves the ok type') {
+      type Expectation = ResultAsync<number, string | boolean>
+
+      const initial: Result<number, string> = ok(123)
+
+      const result: Expectation = initial
+        .asyncAndThrough((val) => errAsync<unknown, boolean>(val > 0))
+    });
+
+    (function it(_ = 'infers union error types on Result when returning disjoint types') {
+      type Expectation = ResultAsync<number, string | number | boolean>
+
+      const initial: Result<number, string> = ok(123)
+
+      const result: Expectation = initial
+        .asyncAndThrough((val) => {
+          switch (val) {
+            case 1:
+              return errAsync('yoooooo dude' + val)
+            case 2:
+              return errAsync(123)
+            default:
+              return errAsync(false)
+          }
+        })
+    });
 
   });
 
