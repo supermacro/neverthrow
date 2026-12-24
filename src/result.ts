@@ -244,6 +244,22 @@ interface IResult<T, E> {
   asyncAndThen<U, F>(f: (t: T) => ResultAsync<U, F>): ResultAsync<U, E | F>
 
   /**
+   * Similar to `andThrough` except the passed-in computation is async and
+   * must return a `ResultAsync`. The error result of the computation will be
+   * passed to the downstream in case of an error, otherwise the original
+   * `Ok` value is passed through unchanged.
+   *
+   * This version is useful when you want to make async side-effects but in
+   * case of an error, you want to pass the error to the downstream.
+   *
+   * @param f The function to apply to the current value
+   */
+  asyncAndThrough<R extends ResultAsync<unknown, unknown>>(
+    f: (t: T) => R,
+  ): ResultAsync<T, InferAsyncErrTypes<R> | E>
+  asyncAndThrough<F>(f: (t: T) => ResultAsync<unknown, F>): ResultAsync<T, E | F>
+
+  /**
    * Maps a `Result<T, E>` to `ResultAsync<U, E>`
    * by applying an async function to a contained `Ok` value, leaving an `Err`
    * value untouched.
